@@ -1,202 +1,727 @@
 <!DOCTYPE html>
-<html lang="zh-Hant">
+<html lang="zh-Hant-TW">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>會議倒數計時器</title>
-  <style>
-    * { box-sizing: border-box; }
-    body {
-      margin: 0; min-height: 100vh;
-      display: flex; align-items: center; justify-content: center;
-      background: #ffffff; color: #1f3a5f;
-      font-family: "Microsoft JhengHei", "PingFang TC", "Noto Sans TC", sans-serif;
-    }
-    main { width: min(900px, 94vw); padding: 16px; text-align: center; }
-    h1 { margin: 0; font-size: 30px; letter-spacing: 2px; }
-    #time {
-      font-family: "Segoe UI", Arial, sans-serif; font-weight: 700;
-      font-size: clamp(96px, 26vw, 230px); line-height: 1.15;
-      font-variant-numeric: tabular-nums;
-    }
-    #message { min-height: 40px; margin: 0 0 18px; font-size: 28px; }
-    .row { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; align-items: center; margin: 14px 0; font-size: 20px; }
-    button {
-      padding: 10px 22px; font: inherit; font-size: 20px; cursor: pointer;
-      color: #1f3a5f; background: #ffffff; border: 2px solid #1f3a5f; border-radius: 10px;
-    }
-    button:hover { background: #e8eef6; }
-    button.primary { color: #ffffff; background: #1f3a5f; }
-    input { width: 90px; padding: 8px; font: inherit; text-align: center; border: 2px solid #1f3a5f; border-radius: 10px; }
-    #hint { min-height: 26px; margin: 0; font-size: 18px; color: #c92a2a; }
-    body.last #time, body.last #message { color: #d9480f; }
-    body.over #time, body.over #message { color: #c92a2a; }
-    body.big main { width: 100vw; }
-    body.big h1, body.big #setup { display: none; }
-    body.big #time { font-size: min(34vw, 58vh); }
-    body.big #time.long { font-size: min(27vw, 58vh); }
-    body.big #message { min-height: 1.4em; font-size: min(5vw, 9vh); }
-  </style>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>會議倒數計時器</title>
+    <style>
+        /* 全域樣式設定：使用系統內建無襯線字體，白色背景、深藍色文字 */
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: "PingFang TC", "Microsoft JhengHei", "Noto Sans TC", "Heiti TC", Arial, sans-serif;
+            background-color: #ffffff;
+            color: #0b2545; /* 深藍色 */
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            padding: 2rem;
+            text-align: center;
+            user-select: none; /* 防止投影操作時誤選文字 */
+        }
+
+        /* 主容器 */
+        .container {
+            width: 100%;
+            max-width: 1000px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 2.5rem;
+        }
+
+        /* 標題 */
+        .header-title {
+            font-size: clamp(1.5rem, 3vw, 2.5rem);
+            font-weight: 700;
+            letter-spacing: 0.1em;
+            color: #134074;
+        }
+
+        /* 時間顯示區域 */
+        .timer-wrapper {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 35vh;
+        }
+
+        /* 超大倒數數字，使用 tabular-nums 確保數字寬度固定不跳動 */
+        .timer-display {
+            font-size: clamp(5rem, 22vw, 18rem);
+            font-weight: 800;
+            line-height: 1;
+            font-variant-numeric: tabular-nums;
+            color: #0b2545;
+            transition: color 0.3s ease;
+        }
+
+        /* 最後一分鐘提醒顏色（橘色） */
+        .timer-display.warning {
+            color: #e85d04;
+        }
+
+        /* 時間到時的警示顏色（紅色） */
+        .timer-display.time-up {
+            color: #c1121f;
+        }
+
+        /* 狀態提示文字（最後一分鐘 / 時間到） */
+        .status-message {
+            font-size: clamp(2rem, 5vw, 4rem);
+            font-weight: 700;
+            color: #c1121f;
+            margin-top: 1rem;
+            min-height: 1.2em;
+            opacity: 0;
+            transition: opacity 0.3s ease, color 0.3s ease;
+        }
+
+        .status-message.warning {
+            color: #e85d04;
+        }
+
+        .status-message.visible {
+            opacity: 1;
+        }
+
+        /* 按鈕群組區塊 */
+        .controls-section {
+            display: flex;
+            flex-direction: column;
+            gap: 1.5rem;
+            width: 100%;
+            align-items: center;
+        }
+
+        .button-group {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 1rem;
+            width: 100%;
+        }
+
+        /* 自訂分鐘區塊 */
+        .custom-time-section {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 0.5rem;
+            width: 100%;
+        }
+
+        .custom-time-group {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            align-items: center;
+            gap: 0.75rem;
+        }
+
+        .custom-input {
+            font-family: inherit;
+            font-size: clamp(1rem, 2vw, 1.25rem);
+            font-weight: 600;
+            padding: 0.75rem 1rem;
+            border: 2px solid #0b2545;
+            border-radius: 10px;
+            color: #0b2545;
+            background-color: #ffffff;
+            width: 160px;
+            text-align: center;
+            user-select: text;
+        }
+
+        .custom-input:focus {
+            outline: none;
+            border-color: #134074;
+            box-shadow: 0 0 0 3px rgba(19, 64, 116, 0.2);
+        }
+
+        .custom-error {
+            font-size: 1rem;
+            font-weight: 600;
+            color: #c1121f;
+            min-height: 1.4em;
+        }
+
+        /* 按鈕基礎樣式 */
+        button {
+            font-family: inherit;
+            font-size: clamp(1rem, 2vw, 1.35rem);
+            font-weight: 600;
+            padding: 0.85rem 1.8rem;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.15s ease;
+            min-width: 130px;
+            touch-action: manipulation;
+        }
+
+        button:active {
+            transform: scale(0.96);
+        }
+
+        /* 時間設定按鈕（次要樣式：白底深藍框） */
+        .btn-preset {
+            background-color: #ffffff;
+            color: #0b2545;
+            border: 2px solid #0b2545;
+        }
+
+        .btn-preset:hover {
+            background-color: #eef4ed;
+        }
+
+        /* 目前選中的預設時間按鈕 */
+        .btn-preset.active {
+            background-color: #134074;
+            color: #ffffff;
+            border-color: #134074;
+        }
+
+        /* 測試 10 秒按鈕（稍微低調但清楚的虛線框樣式） */
+        .btn-test {
+            border-style: dashed;
+        }
+
+        /* 操作按鈕（開始、暫停、重設、試聽、全螢幕） */
+        .btn-primary {
+            background-color: #0b2545;
+            color: #ffffff;
+            border: 2px solid #0b2545;
+            min-width: 150px;
+        }
+
+        .btn-primary:hover {
+            background-color: #1d3557;
+            border-color: #1d3557;
+        }
+
+        .btn-secondary {
+            background-color: #f1f5f9;
+            color: #0b2545;
+            border: 2px solid #94a3b8;
+            min-width: 150px;
+        }
+
+        .btn-secondary:hover {
+            background-color: #e2e8f0;
+        }
+
+        /* 停用狀態 */
+        button:disabled {
+            opacity: 0.45;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        /* 右下角版本資訊 */
+        .version-info {
+            position: fixed;
+            right: 1.25rem;
+            bottom: 1rem;
+            font-size: 0.85rem;
+            color: #64748b;
+            letter-spacing: 0.03em;
+        }
+
+        /* 全螢幕模式樣式 */
+        body.is-fullscreen {
+            padding: 2vh 2vw;
+            overflow: hidden;
+        }
+
+        body.is-fullscreen .container {
+            max-width: none;
+            width: 100%;
+            height: calc(100vh - 4vh);
+            justify-content: center;
+            gap: 2vh;
+        }
+
+        /* 全螢幕時隱藏標題、時間選擇區、自訂分鐘區、試聽、全螢幕按鈕與版本資訊 */
+        body.is-fullscreen .header-title,
+        body.is-fullscreen .preset-group,
+        body.is-fullscreen .custom-time-section,
+        body.is-fullscreen #testSoundBtn,
+        body.is-fullscreen #fullscreenBtn,
+        body.is-fullscreen .version-info {
+            display: none;
+        }
+
+        body.is-fullscreen .timer-wrapper {
+            flex: 1;
+            min-height: 0;
+            width: 100%;
+        }
+
+        /* 全螢幕時將數字放大到畫面容得下的最大尺寸，不可超出畫面 */
+        body.is-fullscreen .timer-display {
+            font-size: min(29vw, 52vh);
+            white-space: nowrap;
+        }
+
+        body.is-fullscreen .status-message {
+            font-size: clamp(2rem, 6vh, 5rem);
+            margin-top: 2vh;
+        }
+
+        /* 響應式微調：手機或窄螢幕 */
+        @media (max-width: 600px) {
+            body {
+                padding: 1rem;
+            }
+            .container {
+                gap: 1.5rem;
+            }
+            button {
+                padding: 0.75rem 1.2rem;
+                min-width: 44%;
+            }
+            .btn-primary, .btn-secondary {
+                min-width: 30%;
+                flex: 1;
+            }
+        }
+    </style>
 </head>
 <body>
-  <main>
-    <h1>會議倒數計時器</h1>
-    <div id="time">05:00</div>
-    <p id="message"></p>
-    <div id="setup">
-      <div class="row">
-        <button onclick="choose(180)">3 分鐘</button>
-        <button onclick="choose(300)">5 分鐘</button>
-        <button onclick="choose(600)">10 分鐘</button>
-        <button onclick="choose(10)">測試 10 秒</button>
-      </div>
-      <div class="row">
-        <label>自訂 <input id="minutes" type="number" min="1" max="180"> 分鐘</label>
-        <button onclick="applyMinutes()">套用</button>
-        <button onclick="beep()">試聽</button>
-        <button onclick="fullScreen()">全螢幕</button>
-      </div>
-      <p id="hint"></p>
+
+    <div class="container">
+        <!-- 頁面標題 -->
+        <h1 class="header-title">會議倒數計時器</h1>
+
+        <!-- 畫面中央超大時間顯示區 -->
+        <div class="timer-wrapper">
+            <div id="timerDisplay" class="timer-display" aria-live="polite">05:00</div>
+            <div id="statusMessage" class="status-message" role="alert">時間到</div>
+        </div>
+
+        <!-- 控制按鈕區 -->
+        <div class="controls-section">
+            <!-- 時間選擇按鈕 -->
+            <div class="button-group preset-group" aria-label="設定倒數時間">
+                <button type="button" class="btn-preset" data-seconds="180">3 分鐘</button>
+                <button type="button" class="btn-preset active" data-seconds="300">5 分鐘</button>
+                <button type="button" class="btn-preset" data-seconds="600">10 分鐘</button>
+                <button type="button" class="btn-preset btn-test" data-seconds="10">測試 10 秒</button>
+            </div>
+
+            <!-- 自訂分鐘輸入區 -->
+            <div class="custom-time-section">
+                <div class="custom-time-group">
+                    <input type="text" id="customMinutesInput" class="custom-input" inputmode="numeric" placeholder="自訂分鐘" aria-label="自訂分鐘">
+                    <button type="button" id="applyCustomBtn" class="btn-preset">套用</button>
+                </div>
+                <div id="customError" class="custom-error" role="alert"></div>
+            </div>
+
+            <!-- 計時操作按鈕 -->
+            <div class="button-group" aria-label="計時器操作">
+                <button type="button" id="startBtn" class="btn-primary">開始</button>
+                <button type="button" id="pauseBtn" class="btn-secondary" disabled>暫停</button>
+                <button type="button" id="resetBtn" class="btn-secondary">重設</button>
+                <button type="button" id="testSoundBtn" class="btn-secondary">試聽</button>
+                <button type="button" id="fullscreenBtn" class="btn-secondary">全螢幕</button>
+            </div>
+        </div>
     </div>
-    <div class="row">
-      <button class="primary" onclick="start()">開始</button>
-      <button onclick="pause()">暫停</button>
-      <button onclick="reset()">重設</button>
-    </div>
-  </main>
 
-  <script>
-    let total = 300;       // 選定的時間（秒）
-    let leftMs = 300000;   // 剩餘時間（毫秒）
-    let endAt = 0;         // 預計結束的時刻
-    let timer = null;      // 計時中才會有值
-    let audio = null;      // 用來產生提示音
+    <!-- 右下角版本資訊 -->
+    <div class="version-info">版本 v8｜2027/3/8</div>
 
-    const timeBox = document.getElementById('time');
-    const messageBox = document.getElementById('message');
-    const hintBox = document.getElementById('hint');
+    <script>
+        (function () {
+            // 取得 DOM 元素
+            const timerDisplay = document.getElementById('timerDisplay');
+            const statusMessage = document.getElementById('statusMessage');
+            const startBtn = document.getElementById('startBtn');
+            const pauseBtn = document.getElementById('pauseBtn');
+            const resetBtn = document.getElementById('resetBtn');
+            const testSoundBtn = document.getElementById('testSoundBtn');
+            const fullscreenBtn = document.getElementById('fullscreenBtn');
+            const presetButtons = document.querySelectorAll('.btn-preset[data-seconds]');
+            const customMinutesInput = document.getElementById('customMinutesInput');
+            const applyCustomBtn = document.getElementById('applyCustomBtn');
+            const customError = document.getElementById('customError');
 
-    // 更新畫面上的時間與文字
-    function show(text) {
-      const left = Math.ceil(leftMs / 1000);
-      const minutes = String(Math.floor(left / 60)).padStart(2, '0');
-      const seconds = String(left % 60).padStart(2, '0');
-      timeBox.textContent = minutes + ':' + seconds;
-      messageBox.textContent = text;
-      const running = timer !== null || left < total;
-      document.body.classList.toggle('last', running && left > 0 && left <= 60);
-      document.body.classList.toggle('over', left === 0);
-      timeBox.classList.toggle('long', left >= 6000);
-    }
+            // 狀態變數
+            let selectedDuration = 300; // 目前選擇的預設時間（秒），預設 5 分鐘
+            let remainingMs = selectedDuration * 1000; // 剩餘毫秒數（精確記錄暫停當下的時間）
+            let endTime = null; // 預計結束的時刻（timestamp，毫秒）
+            let timerInterval = null; // 計時器 ID
+            let isRunning = false; // 是否正在倒數中
+            let hasStarted = false; // 是否已經開始過計時（用於判斷是否顯示最後一分鐘提醒）
+            let audioContext = null; // Web Audio API 音訊環境
 
-    function runningText() {
-      return leftMs <= 60000 ? '最後一分鐘' : '計時中';
-    }
+            /**
+             * 初始化或喚醒 Web Audio API（配合瀏覽器自動播放政策）
+             */
+            function prepareAudio() {
+                try {
+                    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                    if (!AudioCtx) {
+                        return null;
+                    }
+                    if (!audioContext) {
+                        audioContext = new AudioCtx();
+                    }
+                    if (audioContext.state === 'suspended') {
+                        audioContext.resume();
+                    }
+                    return audioContext;
+                } catch (e) {
+                    return null;
+                }
+            }
 
-    function stop() {
-      clearInterval(timer);
-      timer = null;
-    }
+            /**
+             * 播放三聲短音（使用 Web Audio API，不使用外部音檔）
+             */
+            function playAlertSound() {
+                const ctx = prepareAudio();
+                if (!ctx) {
+                    return;
+                }
 
-    // 選擇時間，但不自動開始
-    function choose(seconds) {
-      stop();
-      total = seconds;
-      leftMs = seconds * 1000;
-      hintBox.textContent = '';
-      show('按「開始」計時');
-    }
+                const now = ctx.currentTime;
+                const beepDuration = 0.18; // 單聲長度（秒）
+                const beepGap = 0.14;      // 間隔（秒）
 
-    // 套用自訂分鐘，只接受 1 到 180 的整數
-    function applyMinutes() {
-      const value = Number(document.getElementById('minutes').value);
-      if (!Number.isInteger(value) || value < 1 || value > 180) {
-        hintBox.textContent = '請輸入 1 到 180 的整數';
-        return;
-      }
-      choose(value * 60);
-    }
+                for (let i = 0; i < 3; i++) {
+                    const startTime = now + i * (beepDuration + beepGap);
+                    const oscillator = ctx.createOscillator();
+                    const gainNode = ctx.createGain();
 
-    function start() {
-      if (timer !== null || leftMs === 0) return;   // 已經在計時，就不重複啟動
-      prepareSound();
-      endAt = Date.now() + leftMs;
-      timer = setInterval(tick, 200);
-      show(runningText());
-    }
+                    oscillator.type = 'sine';
+                    oscillator.frequency.setValueAtTime(880, startTime); // A5 清楚的提示音頻率
 
-    // 用「結束時刻減去現在時刻」計算，不怕瀏覽器執行得比較慢
-    function tick() {
-      leftMs = Math.max(0, endAt - Date.now());
-      if (leftMs === 0) {
-        stop();
-        show('時間到');
-        beep();
-      } else {
-        show(runningText());
-      }
-    }
+                    // 平滑淡入淡出避免爆音
+                    gainNode.gain.setValueAtTime(0.001, startTime);
+                    gainNode.gain.exponentialRampToValueAtTime(0.35, startTime + 0.02);
+                    gainNode.gain.exponentialRampToValueAtTime(0.001, startTime + beepDuration);
 
-    function pause() {
-      if (timer === null) return;
-      tick();
-      if (timer === null) return;   // 剛好在這一刻時間到
-      stop();
-      show('已暫停');
-    }
+                    oscillator.connect(gainNode);
+                    gainNode.connect(ctx.destination);
 
-    function reset() {
-      stop();
-      leftMs = total * 1000;
-      show('按「開始」計時');
-    }
+                    oscillator.start(startTime);
+                    oscillator.stop(startTime + beepDuration + 0.02);
+                }
+            }
 
-    // 瀏覽器規定：使用者按過網頁之後，才能播放聲音
-    function prepareSound() {
-      audio = audio || new AudioContext();
-      audio.resume();
-    }
+            /**
+             * 取得目前的剩餘秒數（以結束時刻減去現在時刻計算）
+             * @returns {number} 剩餘秒數
+             */
+            function getRemainingSeconds() {
+                return Math.max(0, Math.ceil(remainingMs / 1000));
+            }
 
-    // 發出三聲短音
-    function beep() {
-      prepareSound();
-      for (let i = 0; i < 3; i++) {
-        const at = audio.currentTime + 0.1 + i * 0.4;
-        const tone = audio.createOscillator();
-        const volume = audio.createGain();
-        tone.frequency.value = 880;
-        volume.gain.value = 0.3;
-        tone.connect(volume).connect(audio.destination);
-        tone.start(at);
-        tone.stop(at + 0.2);
-      }
-    }
+            /**
+             * 將秒數格式化為「分:秒」（例如 05:00）
+             * @param {number} totalSeconds - 總秒數
+             * @returns {string} 格式化後的字串
+             */
+            function formatTime(totalSeconds) {
+                const safeSeconds = Math.max(0, totalSeconds);
+                const minutes = Math.floor(safeSeconds / 60);
+                const seconds = safeSeconds % 60;
+                return String(minutes).padStart(2, '0') + ':' + String(seconds).padStart(2, '0');
+            }
 
-    function fullScreen() {
-      const failed = () => { hintBox.textContent = '這個畫面不允許全螢幕，請存成檔案後再開啟'; };
-      if (!document.documentElement.requestFullscreen) return failed();
-      document.documentElement.requestFullscreen().catch(failed);
-    }
+            /**
+             * 更新畫面顯示與網頁標題
+             */
+            function updateDisplay() {
+                const remainingSeconds = getRemainingSeconds();
+                const formatted = formatTime(remainingSeconds);
+                timerDisplay.textContent = formatted;
+                document.title = isRunning ? formatted + ' - 會議倒數計時器' : '會議倒數計時器';
 
-    document.addEventListener('fullscreenchange', () => {
-      document.body.classList.toggle('big', document.fullscreenElement !== null);
-    });
+                if (remainingSeconds === 0) {
+                    timerDisplay.classList.remove('warning');
+                    timerDisplay.classList.add('time-up');
+                    statusMessage.textContent = '時間到';
+                    statusMessage.classList.remove('warning');
+                    statusMessage.classList.add('visible');
+                } else if ((isRunning || hasStarted) && remainingSeconds <= 60) {
+                    timerDisplay.classList.remove('time-up');
+                    timerDisplay.classList.add('warning');
+                    statusMessage.textContent = '最後一分鐘';
+                    statusMessage.classList.add('warning');
+                    statusMessage.classList.add('visible');
+                } else {
+                    timerDisplay.classList.remove('warning', 'time-up');
+                    statusMessage.classList.remove('warning', 'visible');
+                }
+            }
 
-    // 按空白鍵開始，再按一次暫停
-    document.addEventListener('keydown', (event) => {
-      if (event.code !== 'Space' || event.target.tagName === 'INPUT') return;
-      event.preventDefault();
-      document.activeElement.blur();   // 避免同時按到畫面上的按鈕
-      if (event.repeat) return;        // 按住不放只算一次
-      if (timer === null) start(); else pause();
-    });
+            /**
+             * 更新按鈕的啟用/停用狀態
+             */
+            function updateButtonStates() {
+                const remainingSeconds = getRemainingSeconds();
+                startBtn.disabled = isRunning || remainingSeconds === 0;
+                pauseBtn.disabled = !isRunning;
+            }
 
-    // 從其他分頁切回來時，立刻更新時間
-    document.addEventListener('visibilitychange', () => {
-      if (timer !== null) tick();
-    });
+            /**
+             * 停止計時器（共用邏輯）
+             */
+            function stopInterval() {
+                if (timerInterval !== null) {
+                    clearInterval(timerInterval);
+                    timerInterval = null;
+                }
+                isRunning = false;
+                endTime = null;
+            }
 
-    choose(300);
-  </script>
+            /**
+             * 根據「結束時刻 - 現在時刻」同步剩餘時間並更新畫面
+             */
+            function syncTimer() {
+                if (!isRunning || endTime === null) {
+                    return;
+                }
+
+                remainingMs = Math.max(0, endTime - Date.now());
+
+                if (remainingMs <= 0) {
+                    remainingMs = 0;
+                    stopInterval();
+                    playAlertSound();
+                }
+
+                updateDisplay();
+                updateButtonStates();
+            }
+
+            /**
+             * 設定新的預設時間（不自動開始）
+             * @param {number} seconds - 要設定的秒數
+             * @param {HTMLElement|null} activeBtn - 被點擊的按鈕元素
+             */
+            function setPresetTime(seconds, activeBtn) {
+                stopInterval();
+                hasStarted = false;
+                selectedDuration = seconds;
+                remainingMs = seconds * 1000;
+                customError.textContent = '';
+
+                // 更新選中按鈕的樣式
+                presetButtons.forEach(function (btn) {
+                    btn.classList.remove('active');
+                });
+                if (activeBtn) {
+                    activeBtn.classList.add('active');
+                }
+
+                updateDisplay();
+                updateButtonStates();
+            }
+
+            /**
+             * 套用自訂分鐘數
+             */
+            function applyCustomMinutes() {
+                const rawValue = customMinutesInput.value.trim();
+
+                // 檢查是否為純整數格式（排除空白、小數、負數與非數字）
+                if (!/^\d+$/.test(rawValue)) {
+                    customError.textContent = '請輸入 1 到 180 的整數';
+                    return;
+                }
+
+                const minutes = Number(rawValue);
+                if (!Number.isInteger(minutes) || minutes < 1 || minutes > 180) {
+                    customError.textContent = '請輸入 1 到 180 的整數';
+                    return;
+                }
+
+                setPresetTime(minutes * 60, null);
+            }
+
+            /**
+             * 開始倒數
+             */
+            function startTimer() {
+                if (isRunning || remainingMs <= 0) {
+                    return;
+                }
+
+                // 在使用者點擊「開始」時準備好聲音環境
+                prepareAudio();
+
+                // 確保不會同時有多個計時器執行
+                stopInterval();
+
+                isRunning = true;
+                hasStarted = true;
+                // 記錄預計結束的時刻（現在時刻加上精確的剩餘毫秒數）
+                endTime = Date.now() + remainingMs;
+                updateButtonStates();
+                updateDisplay();
+
+                timerInterval = setInterval(syncTimer, 200);
+            }
+
+            /**
+             * 暫停倒數
+             */
+            function pauseTimer() {
+                if (!isRunning) {
+                    return;
+                }
+                // 先以結束時刻減去現在時刻，精確保存暫停當下的剩餘毫秒數
+                if (endTime !== null) {
+                    remainingMs = Math.max(0, endTime - Date.now());
+                }
+                stopInterval();
+                updateDisplay();
+                updateButtonStates();
+            }
+
+            /**
+             * 重設回剛才選擇的時間
+             */
+            function resetTimer() {
+                stopInterval();
+                hasStarted = false;
+                remainingMs = selectedDuration * 1000;
+                updateDisplay();
+                updateButtonStates();
+            }
+
+            /**
+             * 進入全螢幕模式
+             */
+            function enterFullscreen() {
+                document.body.classList.add('is-fullscreen');
+                const docEl = document.documentElement;
+                try {
+                    if (docEl.requestFullscreen) {
+                        const promise = docEl.requestFullscreen();
+                        if (promise && typeof promise.catch === 'function') {
+                            promise.catch(function () {});
+                        }
+                    } else if (docEl.webkitRequestFullscreen) {
+                        docEl.webkitRequestFullscreen();
+                    }
+                } catch (e) {
+                    // 若瀏覽器環境限制 Fullscreen API，仍保留滿版全螢幕排版樣式
+                }
+            }
+
+            /**
+             * 離開全螢幕模式（恢復原本版面，不中斷倒數）
+             */
+            function exitFullscreen() {
+                document.body.classList.remove('is-fullscreen');
+                try {
+                    if (document.fullscreenElement && document.exitFullscreen) {
+                        const promise = document.exitFullscreen();
+                        if (promise && typeof promise.catch === 'function') {
+                            promise.catch(function () {});
+                        }
+                    } else if (document.webkitFullscreenElement && document.webkitExitFullscreen) {
+                        document.webkitExitFullscreen();
+                    }
+                } catch (e) {
+                    // 忽略離開全螢幕時的例外
+                }
+            }
+
+            // 切回這個分頁時，立刻根據結束時刻更新畫面
+            document.addEventListener('visibilitychange', function () {
+                if (!document.hidden && isRunning) {
+                    syncTimer();
+                }
+            });
+
+            // 監聽瀏覽器全螢幕狀態變化（例如使用者按 Esc 離開原生全螢幕）
+            document.addEventListener('fullscreenchange', function () {
+                if (!document.fullscreenElement) {
+                    document.body.classList.remove('is-fullscreen');
+                }
+            });
+
+            document.addEventListener('webkitfullscreenchange', function () {
+                if (!document.webkitFullscreenElement) {
+                    document.body.classList.remove('is-fullscreen');
+                }
+            });
+
+            // 鍵盤快捷鍵監聽（Esc 離開全螢幕、空白鍵開始/暫停）
+            document.addEventListener('keydown', function (event) {
+                if (event.key === 'Escape' && document.body.classList.contains('is-fullscreen')) {
+                    exitFullscreen();
+                    return;
+                }
+
+                // 空白鍵切換開始與暫停
+                if (event.code === 'Space' || event.key === ' ') {
+                    const target = event.target;
+                    const tagName = target && target.tagName ? target.tagName.toUpperCase() : '';
+                    const isEditable = target && (
+                        tagName === 'INPUT' ||
+                        tagName === 'TEXTAREA' ||
+                        tagName === 'SELECT' ||
+                        target.isContentEditable
+                    );
+
+                    // 在輸入框打字時，空白鍵不要控制計時
+                    if (isEditable) {
+                        return;
+                    }
+
+                    // 阻止瀏覽器預設的捲動或重複觸發焦點按鈕
+                    event.preventDefault();
+
+                    // 避免長按空白鍵連續重複觸發
+                    if (event.repeat) {
+                        return;
+                    }
+
+                    if (isRunning) {
+                        pauseTimer();
+                    } else {
+                        startTimer();
+                    }
+                }
+            });
+
+            // 綁定時間選擇按鈕事件
+            presetButtons.forEach(function (btn) {
+                btn.addEventListener('click', function () {
+                    const seconds = parseInt(btn.getAttribute('data-seconds'), 10);
+                    setPresetTime(seconds, btn);
+                });
+            });
+
+            // 綁定自訂分鐘事件
+            applyCustomBtn.addEventListener('click', applyCustomMinutes);
+
+            // 綁定操作按鈕事件
+            startBtn.addEventListener('click', startTimer);
+            pauseBtn.addEventListener('click', pauseTimer);
+            resetBtn.addEventListener('click', resetTimer);
+            testSoundBtn.addEventListener('click', playAlertSound);
+            fullscreenBtn.addEventListener('click', enterFullscreen);
+
+            // 初始化畫面
+            updateDisplay();
+            updateButtonStates();
+        })();
+    </script>
 </body>
 </html>
